@@ -11,7 +11,7 @@ def detect_gemini_logo(image_path, avg_threshold=0.45):
         avg_score (float)
     """
 
-    LOGO_DIR = "logo"
+    LOGO_DIR = "Logo"
 
     img = cv2.imread(image_path)
     if img is None:
