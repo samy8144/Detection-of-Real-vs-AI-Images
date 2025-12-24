@@ -8,7 +8,7 @@ import numpy as np
 def detect_gemini_logo(
     image_path,
     logo_dir="Logo",          # ✅ MATCHES YOUR HF FOLDER
-    avg_threshold=0.35,
+    avg_threshold=0.45,
     max_threshold=0.55
 ):
     """
@@ -34,8 +34,8 @@ def detect_gemini_logo(
     # ----------------------------
     # ROI (BOTTOM-RIGHT, LARGER)
     # ----------------------------
-    x_start = int(w * 0.85)
-    y_start = int(h * 0.85)
+    x_start = int(w * 0.91)
+    y_start = int(h * 0.91)
 
     roi = img[y_start:h, x_start:w]
     if roi.size == 0:
