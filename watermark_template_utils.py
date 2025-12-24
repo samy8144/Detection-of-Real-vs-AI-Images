@@ -2,20 +2,18 @@ import cv2
 import os
 import numpy as np
 
-def detect_gemini_logo(image_path, avg_threshold=0.45):
+def detect_gemini_logo(
+    image_path,
+    avg_threshold=0.45,
+    debug=True
+):
     """
     Gemini AI logo detection using AVERAGE template similarity.
-
-    SAME logic as local Windows code
-    ONLY path changed for Hugging Face
+    Saves ROI image and score report when debug=True
     """
 
-    # ✅ Hugging Face relative path
     LOGO_DIR = "Logo"
 
-    # ----------------------------
-    # LOAD IMAGE
-    # ----------------------------
     img = cv2.imread(image_path)
     if img is None:
         return False, 0.0
@@ -23,7 +21,7 @@ def detect_gemini_logo(image_path, avg_threshold=0.45):
     h, w, _ = img.shape
 
     # ----------------------------
-    # BOTTOM-RIGHT ROI (SAME)
+    # ROI (BOTTOM-RIGHT)
     # ----------------------------
     x_start = int(w * 0.91)
     y_start = int(h * 0.91)
@@ -35,12 +33,17 @@ def detect_gemini_logo(image_path, avg_threshold=0.45):
 
     roi_gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
 
+    # ✅ SAVE ROI IMAGE
+    if debug:
+        cv2.imwrite("gemini_roi.jpg", roi)
+
     scores = []
+    score_lines = []
 
     # ----------------------------
-    # TEMPLATE MATCHING (SAME)
+    # TEMPLATE MATCHING
     # ----------------------------
-    for logo_name in os.listdir(LOGO_DIR):
+    for logo_name in sorted(os.listdir(LOGO_DIR)):
         logo_path = os.path.join(LOGO_DIR, logo_name)
         logo = cv2.imread(logo_path, 0)
 
@@ -59,19 +62,26 @@ def detect_gemini_logo(image_path, avg_threshold=0.45):
             cv2.TM_CCOEFF_NORMED
         )
         _, score, _, _ = cv2.minMaxLoc(res)
-        scores.append(score)
 
-    # ----------------------------
-    # NO MATCH CASE (SAME)
-    # ----------------------------
+        scores.append(score)
+        score_lines.append(f"{logo_name}: {score:.4f}")
+
     if not scores:
         return False, 0.0
 
     avg_score = float(np.mean(scores))
-
-    # ----------------------------
-    # FINAL DECISION (SAME)
-    # ----------------------------
     detected = avg_score >= avg_threshold
+
+    # ✅ SAVE SCORE REPORT
+    if debug:
+        with open("gemini_scores.txt", "w") as f:
+            f.write("Gemini Template Matching Scores\n")
+            f.write("=" * 35 + "\n")
+            for line in score_lines:
+                f.write(line + "\n")
+            f.write("\n")
+            f.write(f"AVERAGE SCORE: {avg_score:.4f}\n")
+            f.write(f"THRESHOLD: {avg_threshold}\n")
+            f.write(f"DETECTED: {detected}\n")
 
     return detected, avg_score
