@@ -13,6 +13,7 @@ from watermark_template_utils import detect_gemini_logo
 from security_utils import security_scan
 from gradcam_utils import grad_cam
 from feature_extraction import image_transform
+from model_loader import load_model   # ✅ NEW IMPORT
 
 # ------------------------------
 # DEVICE
@@ -20,10 +21,10 @@ from feature_extraction import image_transform
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 # ------------------------------
-# LOAD MODEL
+# LOAD MODEL (FIXED & SAFE)
 # ------------------------------
-model = torch.load("hybrid_model.pth", map_location=DEVICE)
-model.eval()
+model = load_model("hybrid_model.pth", DEVICE)
+# ❌ DO NOT call model.eval() again
 
 # ------------------------------
 # CORE ANALYSIS FUNCTION
@@ -135,7 +136,10 @@ interface = gr.Interface(
         gr.File(label="Download Analysis Report")
     ],
     title="AI vs Real Image Detection System",
-    description="Upload an image to verify whether it is AI-generated or real. The system performs forensic analysis and generates a downloadable report."
+    description=(
+        "Upload an image to verify whether it is AI-generated or real. "
+        "The system performs forensic analysis and generates a downloadable report."
+    )
 )
 
 interface.launch()
