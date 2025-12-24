@@ -5,12 +5,11 @@ import os
 from PIL import Image
 
 # -------------------------------------------------
-# POLLO AI LOGO DETECTION USING OCR
+# POLLO AI LOGO DETECTION (HF SAFE)
 # -------------------------------------------------
 def detect_pollo_logo(image_path):
     """
-    Detect Pollo.ai watermark using OCR
-
+    Detect Pollo.ai watermark using OCR (Hugging Face safe)
     Returns:
         detected (bool)
     """
@@ -26,23 +25,40 @@ def detect_pollo_logo(image_path):
 
         # 1️⃣ Top-right region (Pollo watermark area)
         crop = img[
-            0:int(h * 0.08),
-            int(w * 0.75):w
+            0:int(h * 0.10),          # slightly larger
+            int(w * 0.70):w
         ]
 
-        # 2️⃣ Upscale (important for OCR)
-        crop = cv2.resize(crop, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+        if crop.size == 0:
+            return False
+
+        # 2️⃣ Upscale for OCR
+        crop = cv2.resize(
+            crop, None,
+            fx=3, fy=3,
+            interpolation=cv2.INTER_CUBIC
+        )
 
         # 3️⃣ Grayscale
         gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
 
-        # 4️⃣ OCR
+        # 4️⃣ Thresholding (VERY IMPORTANT for HF)
+        _, thresh = cv2.threshold(
+            gray, 0, 255,
+            cv2.THRESH_BINARY + cv2.THRESH_OTSU
+        )
+
+        # 5️⃣ OCR
         config = "--oem 3 --psm 7"
-        text = pytesseract.image_to_string(gray, config=config)
+        text = pytesseract.image_to_string(thresh, config=config)
 
-        text_clean = text.lower().replace(" ", "").replace("\n", "")
+        text_clean = (
+            text.lower()
+            .replace(" ", "")
+            .replace("\n", "")
+            .replace(".", "")
+        )
 
-        # 5️⃣ Final decision
         return "pollo" in text_clean
 
     except Exception:
