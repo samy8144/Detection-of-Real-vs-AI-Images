@@ -73,12 +73,12 @@ def analyze_image(mode, quick_image, forensic_file):
     # ------------------------------
     pollo = detect_pollo_logo(image_path)
 
-    # 🚫 Gemini is evaluated ONLY if Pollo is NOT detected
-    if pollo:
+    # Gemini runs ONLY in Forensic Mode and ONLY if Pollo is absent
+    if mode == "Forensic Mode" and not pollo:
+        gemini, gemini_score = detect_gemini_logo(image_path)
+    else:
         gemini = False
         gemini_score = 0.0
-    else:
-        gemini, gemini_score = detect_gemini_logo(image_path)
 
     report.append("\n[3] AI WATERMARK DETECTION")
     report.append(f"Pollo detected: {pollo}")
