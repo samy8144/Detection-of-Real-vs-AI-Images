@@ -2,29 +2,20 @@ import cv2
 import os
 import numpy as np
 
-# -------------------------------------------------
-# GEMINI AI LOGO DETECTION (TEMPLATE MATCHING)
-# -------------------------------------------------
-def detect_gemini_logo(
-    image_path,
-    logo_dir="Logo",          # ✅ MATCHES YOUR HF FOLDER
-    avg_threshold=0.45,
-    max_threshold=0.55
-):
+def detect_gemini_logo(image_path, avg_threshold=0.45):
     """
-    Gemini AI logo detection using template matching
-
+    Gemini AI logo detection using AVERAGE template similarity.
+    
     Returns:
         detected (bool)
-        score (float) -> max similarity score
+        avg_score (float)
     """
 
-    # ----------------------------
-    # SAFETY CHECKS
-    # ----------------------------
-    if not os.path.exists(image_path) or not os.path.isdir(logo_dir):
-        return False, 0.0
+    LOGO_DIR = "Logo"   # ✅ Hugging Face folder (instead of D:\Logo)
 
+    # ----------------------------
+    # LOAD IMAGE
+    # ----------------------------
     img = cv2.imread(image_path)
     if img is None:
         return False, 0.0
@@ -32,7 +23,7 @@ def detect_gemini_logo(
     h, w, _ = img.shape
 
     # ----------------------------
-    # ROI (BOTTOM-RIGHT, LARGER)
+    # ROI (BOTTOM-RIGHT)
     # ----------------------------
     x_start = int(w * 0.91)
     y_start = int(h * 0.91)
@@ -42,22 +33,18 @@ def detect_gemini_logo(
         return False, 0.0
 
     roi_gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
-    roi_gray = cv2.equalizeHist(roi_gray)
 
     scores = []
 
     # ----------------------------
-    # TEMPLATE MATCHING (29 LOGOS)
+    # TEMPLATE MATCHING
     # ----------------------------
-    for logo_name in os.listdir(logo_dir):
-        logo_path = os.path.join(logo_dir, logo_name)
+    for logo_name in os.listdir(LOGO_DIR):
+        logo_path = os.path.join(LOGO_DIR, logo_name)
         logo = cv2.imread(logo_path, 0)
 
         if logo is None:
             continue
-
-        # Normalize template
-        logo = cv2.equalizeHist(logo)
 
         lh, lw = logo.shape
         rh, rw = roi_gray.shape
@@ -71,15 +58,13 @@ def detect_gemini_logo(
         _, score, _, _ = cv2.minMaxLoc(res)
         scores.append(score)
 
+    # ----------------------------
+    # FINAL DECISION
+    # ----------------------------
     if not scores:
         return False, 0.0
 
     avg_score = float(np.mean(scores))
-    max_score = float(np.max(scores))
+    detected = avg_score >= avg_threshold
 
-    # ----------------------------
-    # FINAL DECISION
-    # ----------------------------
-    detected = (max_score >= max_threshold) or (avg_score >= avg_threshold)
-
-    return detected, max_score
+    return detected, avg_score
