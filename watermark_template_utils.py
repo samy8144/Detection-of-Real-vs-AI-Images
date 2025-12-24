@@ -11,34 +11,23 @@ def detect_gemini_logo(image_path, avg_threshold=0.45):
         avg_score (float)
     """
 
-    LOGO_DIR = "Logo"   # ✅ Hugging Face folder (instead of D:\Logo)
+    LOGO_DIR = r"D:\Logo"
 
-    # ----------------------------
-    # LOAD IMAGE
-    # ----------------------------
     img = cv2.imread(image_path)
     if img is None:
         return False, 0.0
 
     h, w, _ = img.shape
 
-    # ----------------------------
-    # ROI (BOTTOM-RIGHT)
-    # ----------------------------
+    # Bottom-right ROI (Gemini watermark area)
     x_start = int(w * 0.91)
     y_start = int(h * 0.91)
 
     roi = img[y_start:h, x_start:w]
-    if roi.size == 0:
-        return False, 0.0
-
     roi_gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
 
     scores = []
 
-    # ----------------------------
-    # TEMPLATE MATCHING
-    # ----------------------------
     for logo_name in os.listdir(LOGO_DIR):
         logo_path = os.path.join(LOGO_DIR, logo_name)
         logo = cv2.imread(logo_path, 0)
@@ -52,19 +41,16 @@ def detect_gemini_logo(image_path, avg_threshold=0.45):
         if lh > rh or lw > rw:
             continue
 
-        res = cv2.matchTemplate(
-            roi_gray, logo, cv2.TM_CCOEFF_NORMED
-        )
+        res = cv2.matchTemplate(roi_gray, logo, cv2.TM_CCOEFF_NORMED)
         _, score, _, _ = cv2.minMaxLoc(res)
         scores.append(score)
 
-    # ----------------------------
-    # FINAL DECISION
-    # ----------------------------
+    # No valid comparisons
     if not scores:
         return False, 0.0
 
     avg_score = float(np.mean(scores))
-    detected = avg_score >= avg_threshold
 
+    # Final decision
+    detected = avg_score >= avg_threshold
     return detected, avg_score
