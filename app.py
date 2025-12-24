@@ -172,8 +172,7 @@ interface = gr.Interface(
         gr.Textbox(label="Final Verdict"),
         gr.Image(label="Grad-CAM Explanation"),
         gr.File(label="Download Analysis Report"),
-        gr.Image(label="Gemini ROI (Bottom-right crop)"),   # ✅ NEW
-        gr.File(label="Gemini Template Scores")             # ✅ NEW
+                     
     ],
     title="AI vs Real Image Detection (Dual Mode)",
     description=(
