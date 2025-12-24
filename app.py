@@ -9,7 +9,7 @@ import torch
 from metadata_utils import extract_metadata
 from ocr_utils import extract_gps_from_ocr
 from watermark_ocr_utils import detect_pollo_logo
-from watermark_template_utils import detect_gemini_logo   # ✅ ADDED
+from watermark_template_utils import detect_gemini_logo
 from security_utils import security_scan
 from gradcam_utils import grad_cam
 from feature_extraction import image_transform
@@ -60,6 +60,21 @@ def analyze_image(mode, quick_image, forensic_file):
     report.append("\n[1] METADATA ANALYSIS")
     report.append(f"Metadata present: {exif_real}")
 
+    # 🚨 HARD STOP — REAL IMAGE IF METADATA EXISTS
+    if exif_real:
+        verdict = "REAL IMAGE (Camera metadata present)"
+
+        report.append("\nFINAL VERDICT")
+        report.append("=" * 20)
+        report.append(verdict)
+        report.append("Prediction Confidence: N/A (Forensic evidence overrides model)")
+
+        report_path = "analysis_report.txt"
+        with open(report_path, "w", encoding="utf-8") as f:
+            f.write("\n".join(report))
+
+        return verdict, None, report_path, None, None
+
     # ------------------------------
     # OCR LOCATION
     # ------------------------------
@@ -75,7 +90,7 @@ def analyze_image(mode, quick_image, forensic_file):
     report.append(f"Pollo detected: {pollo}")
 
     # ------------------------------
-    # GEMINI TEMPLATE MATCHING (DEBUG ENABLED)
+    # GEMINI TEMPLATE MATCHING
     # ------------------------------
     gemini, gemini_score = detect_gemini_logo(
         image_path,
@@ -97,7 +112,7 @@ def analyze_image(mode, quick_image, forensic_file):
     report.append(f"Status: {threat['status']}")
 
     # ------------------------------
-    # MODEL PREDICTION (FALLBACK)
+    # MODEL PREDICTION (FALLBACK ONLY)
     # ------------------------------
     gradcam_path, pred_class, confidence = grad_cam(
         image_path=image_path,
@@ -108,7 +123,7 @@ def analyze_image(mode, quick_image, forensic_file):
     )
 
     # ------------------------------
-    # FINAL VERDICT (JUPYTER ORDER)
+    # FINAL VERDICT (UNCHANGED LOGIC)
     # ------------------------------
     report.append("\nFINAL VERDICT")
     report.append("=" * 20)
@@ -128,14 +143,9 @@ def analyze_image(mode, quick_image, forensic_file):
     elif ocr_gps:
         verdict = "REAL IMAGE (Location evidence via OCR)"
 
-    elif exif_real:
-        verdict = "REAL IMAGE (Camera metadata present)"
-
     elif confidence >= MODEL_CONF_THRESHOLD:
-        verdict = (
-            "AI GENERATED IMAGE (Model prediction)"
-        
-        )
+        verdict = "AI GENERATED IMAGE (Model prediction)"
+
     else:
         verdict = "UNCERTAIN (Low confidence prediction)"
 
@@ -171,7 +181,6 @@ interface = gr.Interface(
         gr.Textbox(label="Final Verdict"),
         gr.Image(label="Grad-CAM Explanation"),
         gr.File(label="Download Analysis Report"),
-                     
     ],
     title="AI vs Real Image Detection (Dual Mode)",
     description=(
