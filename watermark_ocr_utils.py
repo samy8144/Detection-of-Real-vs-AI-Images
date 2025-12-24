@@ -9,12 +9,13 @@ from PIL import Image
 # -------------------------------------------------
 def detect_pollo_logo(image_path):
     """
-    Detect Pollo.ai watermark using OCR
-    Logic is IDENTICAL to Jupyter version
+    Detect Pollo.ai watermark using OCR.
+    Logic is IDENTICAL to Jupyter version.
     Returns:
         detected (bool)
     """
 
+    # ---------- SAFE IMAGE LOAD ----------
     if not os.path.exists(image_path):
         return False
 
@@ -25,7 +26,7 @@ def detect_pollo_logo(image_path):
 
         h, w, _ = img.shape
 
-        # 1️⃣ TOP-RIGHT REGION (SAME AS JUPYTER)
+        # 1️⃣ TOP-RIGHT REGION (POLLO AREA) — SAME AS JUPYTER
         crop = img[
             0:int(h * 0.08),
             int(w * 0.75):w
@@ -34,7 +35,7 @@ def detect_pollo_logo(image_path):
         if crop.size == 0:
             return False
 
-        # 2️⃣ UPSCALE (SAME)
+        # 2️⃣ UPSCALE (IMPORTANT — SAME)
         crop = cv2.resize(
             crop, None,
             fx=3, fy=3,
@@ -44,13 +45,14 @@ def detect_pollo_logo(image_path):
         # 3️⃣ GRAYSCALE (SAME)
         gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
 
-        # 4️⃣ OCR (NO THRESHOLDING — SAME AS JUPYTER)
+        # 4️⃣ OCR (SAME CONFIG, NO THRESHOLDING)
         config = "--oem 3 --psm 7"
         text = pytesseract.image_to_string(gray, config=config)
 
         # 5️⃣ TEXT CLEANUP (SAME)
         text_clean = text.lower().replace(" ", "").replace("\n", "")
 
+        # 6️⃣ FINAL DECISION (SAME)
         return "pollo" in text_clean
 
     except Exception:
