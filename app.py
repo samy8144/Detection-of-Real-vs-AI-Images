@@ -52,7 +52,7 @@ def analyze_image(mode, quick_image, forensic_file):
         return "Invalid input", None, None
 
     # ------------------------------
-    # METADATA
+    # METADATA (HIGHEST PRIORITY)
     # ------------------------------
     meta, gps_exif, synthid = extract_metadata(image_path)
     exif_real = bool(meta or gps_exif)
@@ -61,14 +61,14 @@ def analyze_image(mode, quick_image, forensic_file):
     report.append(f"Metadata present: {exif_real}")
 
     # ------------------------------
-    # OCR LOCATION
+    # OCR LOCATION EVIDENCE
     # ------------------------------
     ocr_gps, _ = extract_gps_from_ocr(image_path)
     report.append("\n[2] OCR LOCATION EVIDENCE")
     report.append(f"Location detected: {ocr_gps}")
 
     # ------------------------------
-    # POLLO AI WATERMARK (PRIMARY)
+    # POLLO AI WATERMARK (PRIMARY AI PROOF)
     # ------------------------------
     pollo = detect_pollo_logo(image_path)
 
@@ -76,14 +76,14 @@ def analyze_image(mode, quick_image, forensic_file):
     report.append(f"Pollo detected: {pollo}")
 
     # ------------------------------
-    # SECURITY
+    # SECURITY SCAN
     # ------------------------------
     threat = security_scan(image_path)
     report.append("\n[4] SECURITY SCAN")
     report.append(f"Status: {threat['status']}")
 
     # ------------------------------
-    # MODEL PREDICTION
+    # MODEL PREDICTION (FALLBACK ONLY)
     # ------------------------------
     gradcam_path, pred_class, confidence = grad_cam(
         image_path=image_path,
@@ -94,7 +94,7 @@ def analyze_image(mode, quick_image, forensic_file):
     )
 
     # ------------------------------
-    # FINAL VERDICT (STABLE & CORRECT)
+    # FINAL VERDICT (EXACT JUPYTER ORDER)
     # ------------------------------
     report.append("\nFINAL VERDICT")
     report.append("=" * 20)
@@ -154,8 +154,8 @@ interface = gr.Interface(
     ],
     title="AI vs Real Image Detection (Dual Mode)",
     description=(
-        "Quick Check → Fast AI-based prediction.\n"
-        "Forensic Mode → Full Jupyter-level forensic analysis."
+        "Quick Check → Fast AI-based prediction\n"
+        "Forensic Mode → Metadata, OCR, watermark & security analysis"
     )
 )
 
