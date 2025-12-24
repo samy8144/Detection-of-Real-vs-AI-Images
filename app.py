@@ -41,13 +41,12 @@ def analyze_image(mode, quick_image, forensic_file):
     # ------------------------------
     if mode == "Forensic Mode" and forensic_file is not None:
         image_path = forensic_file.name
-        img = Image.open(image_path).convert("RGB")
+        Image.open(image_path).convert("RGB")
         report.append("\nAnalysis Mode: FORENSIC MODE")
 
     elif mode == "Quick Check" and quick_image is not None:
         image_path = "quick_input.jpg"
         quick_image.save(image_path)
-        img = quick_image
         report.append("\nAnalysis Mode: QUICK CHECK MODE")
 
     else:
@@ -70,10 +69,16 @@ def analyze_image(mode, quick_image, forensic_file):
     report.append(f"Location detected: {ocr_gps}")
 
     # ------------------------------
-    # WATERMARK
+    # WATERMARK (MATCHES JUPYTER)
     # ------------------------------
     pollo = detect_pollo_logo(image_path)
-    gemini, gemini_score = detect_gemini_logo(image_path)
+
+    # 🚫 Gemini is evaluated ONLY if Pollo is NOT detected
+    if pollo:
+        gemini = False
+        gemini_score = 0.0
+    else:
+        gemini, gemini_score = detect_gemini_logo(image_path)
 
     report.append("\n[3] AI WATERMARK DETECTION")
     report.append(f"Pollo detected: {pollo}")
@@ -98,7 +103,7 @@ def analyze_image(mode, quick_image, forensic_file):
     )
 
     # ------------------------------
-    # FINAL VERDICT
+    # FINAL VERDICT (SAME AS JUPYTER)
     # ------------------------------
     report.append("\nFINAL VERDICT")
     report.append("=" * 20)
