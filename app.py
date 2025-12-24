@@ -9,7 +9,6 @@ import torch
 from metadata_utils import extract_metadata
 from ocr_utils import extract_gps_from_ocr
 from watermark_ocr_utils import detect_pollo_logo
-from watermark_template_utils import detect_gemini_logo
 from security_utils import security_scan
 from gradcam_utils import grad_cam
 from feature_extraction import image_transform
@@ -69,20 +68,12 @@ def analyze_image(mode, quick_image, forensic_file):
     report.append(f"Location detected: {ocr_gps}")
 
     # ------------------------------
-    # WATERMARK (MATCHES JUPYTER)
+    # POLLO AI WATERMARK (PRIMARY)
     # ------------------------------
     pollo = detect_pollo_logo(image_path)
 
-    # Gemini runs ONLY in Forensic Mode and ONLY if Pollo is absent
-    if mode == "Forensic Mode" and not pollo:
-        gemini, gemini_score = detect_gemini_logo(image_path)
-    else:
-        gemini = False
-        gemini_score = 0.0
-
     report.append("\n[3] AI WATERMARK DETECTION")
     report.append(f"Pollo detected: {pollo}")
-    report.append(f"Gemini detected: {gemini} (score={gemini_score:.3f})")
 
     # ------------------------------
     # SECURITY
@@ -103,16 +94,13 @@ def analyze_image(mode, quick_image, forensic_file):
     )
 
     # ------------------------------
-    # FINAL VERDICT (SAME AS JUPYTER)
+    # FINAL VERDICT (STABLE & CORRECT)
     # ------------------------------
     report.append("\nFINAL VERDICT")
     report.append("=" * 20)
 
     if pollo:
         verdict = "AI GENERATED IMAGE (Pollo watermark detected)"
-
-    elif gemini:
-        verdict = "AI GENERATED IMAGE (Gemini watermark detected)"
 
     elif synthid:
         verdict = "AI GENERATED IMAGE (SynthID / C2PA detected)"
