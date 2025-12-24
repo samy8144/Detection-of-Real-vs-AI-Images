@@ -1,71 +1,77 @@
 import cv2
 import pytesseract
 import numpy as np
+import matplotlib.pyplot as plt
 import os
 from PIL import Image
 
+# ===============================
+# 🔧 TESSERACT PATH (Windows)
+# ===============================
+pytesseract.pytesseract.tesseract_cmd = r"D:\tesseract\tesseract.exe"
 
+# ===============================
+# 🐔 POLLO AI LOGO DETECTION (OCR)
+# ===============================
+def detect_pollo_logo(image_path, show_if_detected=True):
 
-if os.name == 'nt': 
-    pytesseract.pytesseract.tesseract_cmd = r"D:\tesseract\tesseract.exe"
-
-def detect_pollo_logo(image_path):
-    """
-    Detects Pollo.ai watermark using OCR and Image Processing.
-    Designed for Hugging Face deployment.
-    """
+    # ---------- SAFE IMAGE LOAD ----------
     if not os.path.exists(image_path):
+        print("❌ Image path does not exist")
         return False
 
-    try:
-       
-        img_pil = Image.open(image_path).convert("RGB")
-        img = np.array(img_pil)
-        img = cv2.cvtColor(img, cv2.COLOR_RGB2BGR)
-        h, w, _ = img.shape
+    img = np.array(Image.open(image_path).convert("RGB"))
+    img = cv2.cvtColor(img, cv2.COLOR_RGB2BGR)
 
-        # 2️⃣ TARGETED CROP (Top-Right)
-        # Your image has the logo in the extreme top right.
-        crop = img[0:int(h * 0.10), int(w * 0.72):w]
+    h, w, _ = img.shape
 
-        if crop.size == 0:
-            return False
+    # ===============================
+    # 1️⃣ TOP-RIGHT REGION (POLLO AREA)
+    # ===============================
+    crop = img[
+        0:int(h * 0.08),
+        int(w * 0.75):w
+    ]
 
-        # 3️⃣ ENHANCED PRE-PROCESSING
-        # Upscale (4x) makes the thin font of "Pollo.ai" easier to read
-        crop = cv2.resize(crop, None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
-        
-        # Grayscale
-        gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
-        
-        # Binary Thresholding: Makes white text pure white and fog black.
-        # This is essential for the specific image you provided.
-        _, thresh = cv2.threshold(gray, 215, 255, cv2.THRESH_BINARY)
+    # ===============================
+    # 2️⃣ UPSCALE (IMPORTANT)
+    # ===============================
+    crop = cv2.resize(crop, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
 
-        # Morphological Dilation: Thickens the letters slightly
-        kernel = np.ones((2,2), np.uint8)
-        processed_img = cv2.dilate(thresh, kernel, iterations=1)
+    # ===============================
+    # 3️⃣ GRAYSCALE
+    # ===============================
+    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
 
-        # 4️⃣ OCR EXECUTION
-        # --psm 6 or 7: Treats the image as a single line/block of text.
-        config = "--oem 3 --psm 6"
-        text = pytesseract.image_to_string(processed_img, config=config)
+    # ===============================
+    # 4️⃣ OCR
+    # ===============================
+    config = r"--oem 3 --psm 7"
+    text = pytesseract.image_to_string(gray, config=config)
 
-        # 5️⃣ FUZZY DETECTION LOGIC
-        # Clean text: remove spaces and newlines
-        text_clean = text.lower().replace(" ", "").replace("\n", "").strip()
-        
-        # Log for debugging (visible in Hugging Face Space Logs)
-        print(f"OCR Result: {text_clean}")
+    text_clean = text.lower().replace(" ", "").replace("\n", "")
 
-        # Check for 'pollo' or common misreads like 'pallo' or 'polio'
-        keywords = ["pollo", "pallo", "poll", "oll", "ai"]
-        if any(word in text_clean for word in keywords):
-            print("✅ POLLO AI LOGO DETECTED")
-            return True
+    
+
+    # ===============================
+    # 5️⃣ FINAL DECISION
+    # ===============================
+    if "pollo" in text_clean:
+        print("POLLO.AI LOGO DETECTED")
+
+        if show_if_detected:
+            output = img.copy()
+            cv2.rectangle(
+                output,
+                (int(w * 0.75), 0),
+                (w, int(h * 0.08)),
+                (0, 0, 255),
+                3
+            )
+
             
-        return False
 
-    except Exception as e:
-        print(f"OCR Error: {e}")
-        return False
+        return True
+
+    
+    return False
