@@ -134,8 +134,7 @@ def analyze_image(mode, quick_image, forensic_file):
     elif confidence >= MODEL_CONF_THRESHOLD:
         verdict = (
             "AI GENERATED IMAGE (Model prediction)"
-            if pred_class == 0
-            else "REAL IMAGE (Model prediction)"
+        
         )
     else:
         verdict = "UNCERTAIN (Low confidence prediction)"
