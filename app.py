@@ -4,7 +4,7 @@ from PIL import Image
 import torch
 
 # ------------------------------
-# IMPORT YOUR MODULES
+# IMPORT MODULES
 # ------------------------------
 from metadata_utils import extract_metadata
 from ocr_utils import extract_gps_from_ocr
@@ -13,7 +13,7 @@ from watermark_template_utils import detect_gemini_logo
 from security_utils import security_scan
 from gradcam_utils import grad_cam
 from feature_extraction import image_transform
-from model_loader import load_model   # ✅ NEW IMPORT
+from model_loader import load_model
 
 # ------------------------------
 # DEVICE
@@ -21,64 +21,73 @@ from model_loader import load_model   # ✅ NEW IMPORT
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 # ------------------------------
-# LOAD MODEL (FIXED & SAFE)
+# LOAD MODEL
 # ------------------------------
 model = load_model("hybrid_model.pth", DEVICE)
-# ❌ DO NOT call model.eval() again
+
+MODEL_CONF_THRESHOLD = 0.70
 
 # ------------------------------
-# CORE ANALYSIS FUNCTION
+# CORE FUNCTION
 # ------------------------------
-def analyze_and_report(image: Image.Image):
-
-    image_path = "input.jpg"
-    image.save(image_path)
+def analyze_image(mode, quick_image, forensic_file):
 
     report = []
     report.append("IMAGE AUTHENTICITY ANALYSIS REPORT")
-    report.append("=" * 40)
+    report.append("=" * 45)
 
     # ------------------------------
-    # 1️⃣ METADATA ANALYSIS
+    # MODE SELECTION
+    # ------------------------------
+    if mode == "Forensic Mode" and forensic_file is not None:
+        image_path = forensic_file.name
+        img = Image.open(image_path).convert("RGB")
+        report.append("\nAnalysis Mode: FORENSIC MODE")
+
+    elif mode == "Quick Check" and quick_image is not None:
+        image_path = "quick_input.jpg"
+        quick_image.save(image_path)
+        img = quick_image
+        report.append("\nAnalysis Mode: QUICK CHECK MODE")
+
+    else:
+        return "Invalid input", None, None
+
+    # ------------------------------
+    # METADATA
     # ------------------------------
     meta, gps_exif, synthid = extract_metadata(image_path)
     exif_real = bool(meta or gps_exif)
 
     report.append("\n[1] METADATA ANALYSIS")
-    if meta:
-        report.append("Camera metadata detected")
-    else:
-        report.append("No EXIF metadata found")
+    report.append(f"Metadata present: {exif_real}")
 
     # ------------------------------
-    # 2️⃣ OCR LOCATION EVIDENCE
+    # OCR LOCATION
     # ------------------------------
-    ocr_gps, ocr_text = extract_gps_from_ocr(image_path)
-
-    report.append("\n[2] OCR LOCATION ANALYSIS")
-    report.append(f"Location evidence found: {ocr_gps}")
-
-    # ------------------------------
-    # 3️⃣ AI WATERMARK DETECTION
-    # ------------------------------
-    pollo_detected = detect_pollo_logo(image_path)
-    gemini_detected, gemini_score = detect_gemini_logo(image_path)
-
-    report.append("\n[3] AI WATERMARK ANALYSIS")
-    report.append(f"Pollo watermark detected: {pollo_detected}")
-    report.append(f"Gemini watermark detected: {gemini_detected}")
-    report.append(f"Gemini similarity score: {gemini_score:.3f}")
+    ocr_gps, _ = extract_gps_from_ocr(image_path)
+    report.append("\n[2] OCR LOCATION EVIDENCE")
+    report.append(f"Location detected: {ocr_gps}")
 
     # ------------------------------
-    # 4️⃣ SECURITY SCAN
+    # WATERMARK
+    # ------------------------------
+    pollo = detect_pollo_logo(image_path)
+    gemini, gemini_score = detect_gemini_logo(image_path)
+
+    report.append("\n[3] AI WATERMARK DETECTION")
+    report.append(f"Pollo detected: {pollo}")
+    report.append(f"Gemini detected: {gemini} (score={gemini_score:.3f})")
+
+    # ------------------------------
+    # SECURITY
     # ------------------------------
     threat = security_scan(image_path)
-
     report.append("\n[4] SECURITY SCAN")
-    report.append(f"Security status: {threat['status']}")
+    report.append(f"Status: {threat['status']}")
 
     # ------------------------------
-    # 5️⃣ GRAD-CAM
+    # MODEL PREDICTION
     # ------------------------------
     gradcam_path, pred_class, confidence = grad_cam(
         image_path=image_path,
@@ -89,56 +98,71 @@ def analyze_and_report(image: Image.Image):
     )
 
     # ------------------------------
-    # FINAL VERDICT (STRICT ORDER)
+    # FINAL VERDICT
     # ------------------------------
     report.append("\nFINAL VERDICT")
     report.append("=" * 20)
 
-    if pollo_detected:
+    if pollo:
         verdict = "AI GENERATED IMAGE (Pollo watermark detected)"
-    elif gemini_detected:
+
+    elif gemini:
         verdict = "AI GENERATED IMAGE (Gemini watermark detected)"
+
     elif synthid:
         verdict = "AI GENERATED IMAGE (SynthID / C2PA detected)"
+
     elif threat["status"] == "SUSPICIOUS":
         verdict = "AI GENERATED IMAGE (Hidden content detected)"
+
     elif ocr_gps:
         verdict = "REAL IMAGE (Location evidence via OCR)"
+
     elif exif_real:
         verdict = "REAL IMAGE (Camera metadata present)"
+
+    elif confidence >= MODEL_CONF_THRESHOLD:
+        verdict = (
+            "AI GENERATED IMAGE (Model prediction)"
+            if pred_class == 0
+            else "REAL IMAGE (Model prediction)"
+        )
+
     else:
-        verdict = "UNCERTAIN (No strong forensic evidence)"
+        verdict = "UNCERTAIN (Low confidence prediction)"
 
     report.append(verdict)
-    report.append(f"Model confidence: {confidence*100:.2f}%")
+    report.append(f"Prediction Confidence: {confidence*100:.2f}%")
 
     # ------------------------------
     # SAVE REPORT
     # ------------------------------
-    report_text = "\n".join(report)
     report_path = "analysis_report.txt"
-
     with open(report_path, "w", encoding="utf-8") as f:
-        f.write(report_text)
+        f.write("\n".join(report))
 
     return verdict, gradcam_path, report_path
 
 
 # ------------------------------
-# GRADIO INTERFACE
+# GRADIO UI
 # ------------------------------
 interface = gr.Interface(
-    fn=analyze_and_report,
-    inputs=gr.Image(type="pil", label="Upload Image"),
+    fn=analyze_image,
+    inputs=[
+        gr.Radio(["Quick Check", "Forensic Mode"], label="Analysis Mode"),
+        gr.Image(type="pil", label="Quick Check Image"),
+        gr.File(label="Forensic Mode Raw Image File")
+    ],
     outputs=[
         gr.Textbox(label="Final Verdict"),
         gr.Image(label="Grad-CAM Explanation"),
         gr.File(label="Download Analysis Report")
     ],
-    title="AI vs Real Image Detection System",
+    title="AI vs Real Image Detection (Dual Mode)",
     description=(
-        "Upload an image to verify whether it is AI-generated or real. "
-        "The system performs forensic analysis and generates a downloadable report."
+        "Quick Check → Fast AI-based prediction.\n"
+        "Forensic Mode → Full Jupyter-level forensic analysis."
     )
 )
 
