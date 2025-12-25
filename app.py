@@ -164,7 +164,6 @@ def analyze_image(mode, quick_image, forensic_file):
         verdict,
         gradcam_path,
         report_path,
-        pollo_crop_path,
         gemini_roi_path,
         gemini_score_file
     )
@@ -182,7 +181,6 @@ interface = gr.Interface(
     outputs=[
         gr.Textbox(label="Final Verdict"),
         gr.Image(label="Grad-CAM Explanation"),
-        gr.Image(label="Pollo OCR Crop (Top-Right)"),
         gr.File(label="Download Analysis Report"),
     ],
     title="AI vs Real Image Detection (Dual Mode)",
