@@ -5,16 +5,15 @@ import os
 from PIL import Image
 
 
-def detect_pollo_logo(image_path, show_if_detected=False, debug=False):
+def detect_pollo_logo(image_path, debug=True):
     """
     Detect Pollo.ai watermark using OCR
-    LOGIC IS IDENTICAL TO JUPYTER VERSION
-    HF-safe (no Windows paths, no GUI)
+    SAME logic as Jupyter
+    HF-safe and frontend-visible
     """
 
-    # ---------- SAFE IMAGE LOAD ----------
     if not os.path.exists(image_path):
-        return False
+        return False, None
 
     try:
         # Load image
@@ -23,16 +22,16 @@ def detect_pollo_logo(image_path, show_if_detected=False, debug=False):
 
         h, w, _ = img.shape
 
-        # 1️⃣ TOP-RIGHT REGION (EXACT SAME)
+        # 1️⃣ TOP-RIGHT REGION
         crop = img[
             0:int(h * 0.08),
             int(w * 0.75):w
         ]
 
         if crop.size == 0:
-            return False
+            return False, None
 
-        # 2️⃣ UPSCALE (EXACT SAME)
+        # 2️⃣ UPSCALE
         crop = cv2.resize(
             crop,
             None,
@@ -41,30 +40,25 @@ def detect_pollo_logo(image_path, show_if_detected=False, debug=False):
             interpolation=cv2.INTER_CUBIC
         )
 
-        # 3️⃣ GRAYSCALE (EXACT SAME)
+        # 3️⃣ GRAYSCALE
         gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
 
-        # 4️⃣ OCR (EXACT SAME CONFIG)
+        # 4️⃣ OCR
         config = "--oem 3 --psm 7"
         text = pytesseract.image_to_string(gray, config=config)
-
         text_clean = text.lower().replace(" ", "").replace("\n", "")
 
         detected = "pollo" in text_clean
 
-        # 5️⃣ DEBUG OUTPUT (HF-SAFE REPLACEMENT FOR plt.show)
-        if detected and debug:
-            cv2.rectangle(
-                img,
-                (int(w * 0.75), 0),
-                (w, int(h * 0.08)),
-                (0, 0, 255),
-                3
-            )
-            cv2.imwrite("pollo_detected_debug.jpg", img)
-            cv2.imwrite("pollo_crop_debug.jpg", crop)
+        crop_path = None
 
-        return detected
+        # 5️⃣ SAVE CROPPED IMAGE FOR FRONTEND
+        if debug:
+            crop_path = "pollo_crop.jpg"
+            cv2.imwrite(crop_path, crop)
 
-    except Exception:
-        return False
+        return detected, crop_path
+
+    except Exception as e:
+        print("Pollo detection error:", e)
+        return False, None
