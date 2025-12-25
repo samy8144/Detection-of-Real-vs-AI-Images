@@ -26,9 +26,9 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 model = load_model("hybrid_model.pth", DEVICE)
 MODEL_CONF_THRESHOLD = 0.70
 
-# ------------------------------
-# CORE FUNCTION
-# ------------------------------
+# =================================================
+# CORE ANALYSIS FUNCTION
+# =================================================
 def analyze_image(mode, quick_image, forensic_file):
 
     report = []
@@ -52,7 +52,7 @@ def analyze_image(mode, quick_image, forensic_file):
         return "Invalid input", None, None, None, None
 
     # ------------------------------
-    # METADATA (HIGHEST PRIORITY)
+    # 1️⃣ METADATA (HIGHEST PRIORITY)
     # ------------------------------
     meta, gps_exif, synthid = extract_metadata(image_path)
     exif_real = bool(meta or gps_exif)
@@ -76,14 +76,14 @@ def analyze_image(mode, quick_image, forensic_file):
         return verdict, None, report_path, None, None
 
     # ------------------------------
-    # OCR LOCATION
+    # 2️⃣ OCR LOCATION EVIDENCE
     # ------------------------------
     ocr_gps, _ = extract_gps_from_ocr(image_path)
     report.append("\n[2] OCR LOCATION EVIDENCE")
     report.append(f"Location detected: {ocr_gps}")
 
     # ------------------------------
-    # POLLO AI WATERMARK
+    # 3️⃣ POLLO AI WATERMARK (OCR)
     # ------------------------------
     pollo, pollo_crop_path = detect_pollo_logo(image_path, debug=True)
 
@@ -91,7 +91,7 @@ def analyze_image(mode, quick_image, forensic_file):
     report.append(f"Pollo detected: {pollo}")
 
     # ------------------------------
-    # GEMINI TEMPLATE MATCHING
+    # 4️⃣ GEMINI TEMPLATE MATCHING
     # ------------------------------
     gemini, gemini_score = detect_gemini_logo(
         image_path,
@@ -106,14 +106,14 @@ def analyze_image(mode, quick_image, forensic_file):
     gemini_score_file = "gemini_scores.txt" if os.path.exists("gemini_scores.txt") else None
 
     # ------------------------------
-    # SECURITY SCAN
+    # 5️⃣ SECURITY SCAN
     # ------------------------------
     threat = security_scan(image_path)
     report.append("\n[4] SECURITY SCAN")
     report.append(f"Status: {threat['status']}")
 
     # ------------------------------
-    # MODEL PREDICTION (FALLBACK ONLY)
+    # 6️⃣ MODEL PREDICTION (FALLBACK ONLY)
     # ------------------------------
     gradcam_path, pred_class, confidence = grad_cam(
         image_path=image_path,
@@ -124,7 +124,7 @@ def analyze_image(mode, quick_image, forensic_file):
     )
 
     # ------------------------------
-    # FINAL VERDICT (UNCHANGED LOGIC)
+    # FINAL VERDICT (CORRECT ORDER)
     # ------------------------------
     report.append("\nFINAL VERDICT")
     report.append("=" * 20)
@@ -145,11 +145,10 @@ def analyze_image(mode, quick_image, forensic_file):
         verdict = "REAL IMAGE (Location evidence via OCR)"
 
     elif confidence >= MODEL_CONF_THRESHOLD:
-    if pred_class == 0:
-        verdict = "AI GENERATED IMAGE (Model prediction)"
-    else:
-        verdict = "REAL IMAGE (Model prediction)"
-
+        if pred_class == 0:
+            verdict = "AI GENERATED IMAGE (Model prediction)"
+        else:
+            verdict = "REAL IMAGE (Model prediction)"
 
     else:
         verdict = "UNCERTAIN (Low confidence prediction)"
@@ -172,15 +171,23 @@ def analyze_image(mode, quick_image, forensic_file):
         gemini_score_file
     )
 
-# ------------------------------
+# =================================================
 # GRADIO UI
-# ------------------------------
+# =================================================
 interface = gr.Interface(
     fn=analyze_image,
     inputs=[
-        gr.Radio(["Quick Check", "Forensic Mode"], label="Analysis Mode"),
-        gr.Image(type="pil", label="Quick Check Image"),
-        gr.File(label="Forensic Mode Raw Image File")
+        gr.Radio(
+            ["Quick Check", "Forensic Mode"],
+            label="Analysis Mode"
+        ),
+        gr.Image(
+            type="pil",
+            label="Quick Check Image"
+        ),
+        gr.File(
+            label="Forensic Mode Raw Image File"
+        )
     ],
     outputs=[
         gr.Textbox(label="Final Verdict"),
