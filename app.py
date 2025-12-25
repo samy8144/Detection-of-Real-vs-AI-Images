@@ -145,7 +145,11 @@ def analyze_image(mode, quick_image, forensic_file):
         verdict = "REAL IMAGE (Location evidence via OCR)"
 
     elif confidence >= MODEL_CONF_THRESHOLD:
+    if pred_class == 0:
         verdict = "AI GENERATED IMAGE (Model prediction)"
+    else:
+        verdict = "REAL IMAGE (Model prediction)"
+
 
     else:
         verdict = "UNCERTAIN (Low confidence prediction)"
