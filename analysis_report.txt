@@ -1,0 +1,23 @@
+IMAGE AUTHENTICITY ANALYSIS REPORT
+=============================================
+
+Analysis Mode: QUICK CHECK MODE
+
+[1] METADATA ANALYSIS
+Metadata present: False
+
+[2] OCR LOCATION EVIDENCE
+Location detected: False
+
+[3] AI WATERMARK DETECTION
+Pollo detected: False
+Gemini detected: False
+Gemini avg score: 0.2198
+
+[4] SECURITY SCAN
+Status: SAFE
+
+FINAL VERDICT
+====================
+REAL IMAGE (Model prediction)
+Prediction Confidence: 98.17%
